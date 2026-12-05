@@ -1,0 +1,14 @@
+# Data: never versioned, scripts rebuild it
+data/*/*
+!data/*/.gitkeep
+*.gpkg
+*.gpkg-wal
+*.gpkg-shm
+
+# Secrets
+.env
+
+# Python
+__pycache__/
+.ipynb_checkpoints/
+.venv/
