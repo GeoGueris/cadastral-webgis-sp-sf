@@ -1,12 +1,13 @@
 region: sp
 name: "Cambuci, Sao Paulo"
-crs_stored: 31983        # SIRGAS 2000 / UTM 23S, as delivered by GeoSampa
+crs_stored: 31983        # SIRGAS 2000 / UTM 23S; WFS omits CRS, set explicitly (validated: Cambuci area 3.924 km2 = official)
 crs_measure: 31983       # area and distance
 parcel_unit: lote fiscal
 parcel_id: sql           # setor-quadra-lote (text, keep leading zeros)
 boundary:
   layer: "geoportal:distrito_municipal"
-  filter_value: "CAMBUCI"   # TODO: confirm attribute name
+  filter_attr: "nm_distrito_municipal"
+  filter_value: "CAMBUCI"
 sources:
   wfs: "https://wfs.geosampa.prefeitura.sp.gov.br/geoserver/geoportal/wfs"
   parcels_layer: "geoportal:lote_cidadao"

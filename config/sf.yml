@@ -6,6 +6,7 @@ parcel_unit: map lot
 parcel_id: mapblklot     # physical lot; blklot = unit (condos)
 boundary:
   dataset: "j2bu-swwd"   # Analysis Neighborhoods
+  filter_attr: "nhood"
   filter_value: "Mission"
 sources:
   portal: "https://data.sfgov.org"
