@@ -1,7 +1,7 @@
 region: sf
 name: "Mission, San Francisco"
 crs_stored: 4326         # WGS84, as delivered by DataSF (Socrata GeoJSON)
-crs_measure: 2227        # NAD83 / California zone 3 (ftUS)
+crs_measure: 32610       # WGS 84 / UTM 10N (meters), same logic as SP UTM 23S
 parcel_unit: map lot
 parcel_id: mapblklot     # physical lot; blklot = unit (condos)
 boundary:

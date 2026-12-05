@@ -30,3 +30,9 @@
 - **Decision:** core map first, then applications one at a time, starting with "Where could the city grow and doesn't?": lots with actual FAR far below allowed, crossed with zoning, permeability and PEUC notices.
 - **Theory (to verify before citing):** Neil Smith (rent gap, 1979); Estatuto da Cidade (social function of property, PEUC, progressive IPTU); SP Plano Diretor (transit axes, Quota Ambiental); SF Eastern Neighborhoods Plan.
 - **Limit:** viewer of public data; no property valuation (requires licensed professional).
+
+## 2026-12-05 · SF measurement CRS: UTM 10N instead of State Plane
+- **Context:** areas must be compared with SP (UTM 23S, meters).
+- **Options:** EPSG:2227 (CA State Plane zone 3, US feet; local standard) or EPSG:32610 (UTM 10N, meters).
+- **Decision:** EPSG:32610. Same projection family and unit as SP, no ft²→m² conversion.
+- **Trade-off:** State Plane is the local standard; documented in br-vs-us.md instead of used in calculations.
