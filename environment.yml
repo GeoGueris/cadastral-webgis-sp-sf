@@ -1,0 +1,13 @@
+name: cadastral-webgis
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - geopandas      # vector data (uses GDAL, PROJ, Shapely)
+  - pyogrio        # fast read/write of GeoPackage and other formats
+  - pyproj         # CRS and reprojection
+  - requests       # downloads from GeoSampa and DataSF APIs
+  - pyyaml         # reads config/sp.yml and config/sf.yml
+  - python-dotenv  # reads secrets from .env (never in code)
+  - matplotlib     # quick plots for validation
+  - jupyterlab     # exploratory notebooks
