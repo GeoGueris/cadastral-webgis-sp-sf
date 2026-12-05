@@ -1,0 +1,25 @@
+# Decision log
+
+## 2026-12-05 · Study areas: Cambuci (SP) x Mission (SF)
+- **Context:** need comparable areas in size and land-use profile.
+- **Options:** Cambuci x Mission; Santa Cecilia x SoMa; Mooca x Bayview.
+- **Decision:** Cambuci x Mission.
+- **Reason:** 7,094 vs 7,292 physical lots (3% diff), 3.9 vs 4.9 km2, both mixed-use central areas with industrial heritage (GeoSampa WFS and DataSF, queried 2026-12-05).
+- **Consequence:** compare lot to lot (SP lote fiscal x SF mapblklot), not units. Santa Cecilia x SoMa kept as a condo-topic section in br-vs-us.md.
+
+## 2026-12-05 · Store data in the source CRS
+- **Context:** convencoes.md said store in EPSG:4674 (BR).
+- **Decision:** store raw/staging in the CRS delivered by the source; reproject only to measure, combine layers or publish.
+- **Reason:** every reprojection is a transformation that can add error (e.g. WGS84 to NAD83, 1-2 m in the US) and hides lineage.
+- **Consequence:** SP stored 31983, SF 4326 (to confirm on download); measure in 31983 and 2227.
+
+## 2026-12-05 · One GeoPackage per region
+- **Options:** single file for both cities; one per region.
+- **Decision:** sp.gpkg and sf.gpkg, layers prefixed raw_, staging_, publish_, plus meta_datasets.
+- **Reason:** keeps CRS, licenses and validation separate; GeoPackage has no schemas.
+
+## 2026-12-05 · Development environment: WSL2 (Ubuntu)
+- **Context:** Windows Smart App Control blocked unsigned conda-forge DLLs (zlib.dll, 0xc0e90002).
+- **Options:** disable Smart App Control; pip wheels; Codespaces; WSL2.
+- **Decision:** WSL2 Ubuntu 26.04 with Miniforge.
+- **Reason:** keeps OS protection, native geospatial stack, matches servers.
