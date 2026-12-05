@@ -23,3 +23,10 @@
 - **Options:** disable Smart App Control; pip wheels; Codespaces; WSL2.
 - **Decision:** WSL2 Ubuntu 26.04 with Miniforge.
 - **Reason:** keeps OS protection, native geospatial stack, matches servers.
+
+## 2026-12-05 · Application ideas: start with territorial planning
+- **Context:** the case should connect the technical map to planning theory.
+- **Options:** citizen access; underused lots + environment; open data for journalists; tax fairness (dropped).
+- **Decision:** core map first, then applications one at a time, starting with "Where could the city grow and doesn't?": lots with actual FAR far below allowed, crossed with zoning, permeability and PEUC notices.
+- **Theory (to verify before citing):** Neil Smith (rent gap, 1979); Estatuto da Cidade (social function of property, PEUC, progressive IPTU); SP Plano Diretor (transit axes, Quota Ambiental); SF Eastern Neighborhoods Plan.
+- **Limit:** viewer of public data; no property valuation (requires licensed professional).
