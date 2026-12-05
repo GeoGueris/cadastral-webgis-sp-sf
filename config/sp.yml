@@ -1,0 +1,15 @@
+region: sp
+name: "Cambuci, Sao Paulo"
+crs_stored: 31983        # SIRGAS 2000 / UTM 23S, as delivered by GeoSampa
+crs_measure: 31983       # area and distance
+parcel_unit: lote fiscal
+parcel_id: sql           # setor-quadra-lote (text, keep leading zeros)
+boundary:
+  layer: "geoportal:distrito_municipal"
+  filter_value: "CAMBUCI"   # TODO: confirm attribute name
+sources:
+  wfs: "https://wfs.geosampa.prefeitura.sp.gov.br/geoserver/geoportal/wfs"
+  parcels_layer: "geoportal:lote_cidadao"
+  iptu_metadata: "https://metadados.geosampa.prefeitura.sp.gov.br/geonetwork/srv/api/records/b971efa1-aad5-42f3-ad28-18f1f4efe270"
+  zoning: TODO
+  buildings: TODO

@@ -1,0 +1,15 @@
+region: sf
+name: "Mission, San Francisco"
+crs_stored: 4326         # WGS84, as delivered by DataSF (Socrata GeoJSON)
+crs_measure: 2227        # NAD83 / California zone 3 (ftUS)
+parcel_unit: map lot
+parcel_id: mapblklot     # physical lot; blklot = unit (condos)
+boundary:
+  dataset: "j2bu-swwd"   # Analysis Neighborhoods
+  filter_value: "Mission"
+sources:
+  portal: "https://data.sfgov.org"
+  parcels: "acdm-wktn"   # Parcels - Active and Retired
+  tax_rolls: "wv5m-vpq2" # Assessor Historical Secured Property Tax Rolls
+  zoning: TODO
+  buildings: TODO
