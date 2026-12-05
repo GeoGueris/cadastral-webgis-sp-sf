@@ -36,3 +36,10 @@
 - **Options:** EPSG:2227 (CA State Plane zone 3, US feet; local standard) or EPSG:32610 (UTM 10N, meters).
 - **Decision:** EPSG:32610. Same projection family and unit as SP, no ft²→m² conversion.
 - **Trade-off:** State Plane is the local standard; documented in br-vs-us.md instead of used in calculations.
+
+## 2026-12-05 · Parcel cleaning rules (02_clean)
+- **SP duplicates:** 393 lots had no SQL check digit. Condos (lote 0000) get key setor+quadra+'C'+cd_condominio; non-fiscal lots get setor+quadra+type+lote (V = access way, M = municipal). All polygons kept; class stored in `qa_guess`. Dropped option: deleting them (would remove public areas and dense lots).
+- **SF condos:** units are stacked identical copies of the lot (979 lots, 4,877 units). Keep the parent record (blklot == mapblklot), store `n_condo_units`. Dropped option: dissolve (unnecessary, geometries are identical).
+- **Comparable area:** `area_geom_m2` computed in each city's metric CRS (31983 / 32610); cadastral areas kept separately.
+- **Validation:** SP 7,097 lots; SF 12,169 records = 7,292 lots; lots cover ~78% (Cambuci) and ~67% (Mission) of the district area.
+- **Pending:** SF FAR needs the tax roll; 41 SP lots without lot area; QA review deferred.
