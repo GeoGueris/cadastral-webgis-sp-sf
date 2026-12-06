@@ -12,5 +12,6 @@ sources:
   portal: "https://data.sf.gov"
   parcels: "acdm-wktn"   # Parcels - Active and Retired
   tax_rolls: "wv5m-vpq2" # Assessor Historical Secured Property Tax Rolls
-  zoning: TODO
+  zoning: "3i4a-hu95"     # Zoning Map - Zoning Districts
+  height_bulk: "h9wh-cg3m" # Zoning Map - Height and Bulk Districts
   buildings: TODO
