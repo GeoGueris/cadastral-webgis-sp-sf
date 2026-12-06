@@ -9,7 +9,7 @@ boundary:
   filter_attr: "nhood"
   filter_value: "Mission"
 sources:
-  portal: "https://data.sfgov.org"
+  portal: "https://data.sf.gov"
   parcels: "acdm-wktn"   # Parcels - Active and Retired
   tax_rolls: "wv5m-vpq2" # Assessor Historical Secured Property Tax Rolls
   zoning: TODO
