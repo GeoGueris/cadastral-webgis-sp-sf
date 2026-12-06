@@ -11,3 +11,5 @@ dependencies:
   - python-dotenv  # reads secrets from .env (never in code)
   - matplotlib     # quick plots for validation
   - jupyterlab     # exploratory notebooks
+  - tippecanoe     # vector tiles for the web map
+  - go-pmtiles     # PMTiles CLI (pmtiles show)
