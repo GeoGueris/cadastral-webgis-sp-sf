@@ -151,11 +151,18 @@ def sp_read_iptu(zip_path, prefixes, cache):
         print(f"using cached {cache}")
         return pd.read_csv(cache, dtype=str)
     assert zip_path, "SP needs --iptu-zip (GeoSampa > Download > Cadastro > IPTU)"
-    header = pd.read_csv(zip_path, sep=";", encoding="latin-1", nrows=0).columns
+    # IPTU_2026 is UTF-8 (older years were Latin-1): try UTF-8 first
+    enc = "utf-8"
+    try:
+        pd.read_csv(zip_path, sep=";", encoding=enc, nrows=50_000, dtype=str)
+    except UnicodeDecodeError:
+        enc = "latin-1"
+    print(f"IPTU encoding: {enc}")
+    header = pd.read_csv(zip_path, sep=";", encoding=enc, nrows=0).columns
     keep = [c for c in header if not PERSONAL.search(c) or c == "NUMERO DO CONTRIBUINTE"]
     print(f"IPTU columns dropped (personal): {sorted(set(header) - set(keep))}")
     parts = []
-    for chunk in pd.read_csv(zip_path, sep=";", encoding="latin-1", dtype=str,
+    for chunk in pd.read_csv(zip_path, sep=";", encoding=enc, dtype=str,
                              usecols=keep, chunksize=200_000):
         sql = chunk["NUMERO DO CONTRIBUINTE"].str.replace(r"\D", "", regex=True)
         parts.append(chunk[sql.str[:6].isin(prefixes)])
@@ -166,7 +173,8 @@ def sp_read_iptu(zip_path, prefixes, cache):
 
 
 def br_number(s):
-    """'1.234,5' -> 1234.5 (IPTU uses Brazilian decimal comma)."""
+    """'1.234,5' -> 1234.5 and '4394.00' -> 4394.0. Older IPTU files use the
+    Brazilian decimal comma; IPTU_2026 uses a decimal point."""
     s = s.astype(str).str.strip()
     s = s.where(~s.str.contains(","), s.str.replace(".", "", regex=False))
     return pd.to_numeric(s.str.replace(",", ".", regex=False), errors="coerce")
