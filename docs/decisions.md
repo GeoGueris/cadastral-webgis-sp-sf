@@ -76,7 +76,7 @@
 ## 2026-12-06 · Final database, tiles and web map (06, 07, web/)
 - **Database:** GeoPackage per region (`meta_datasets`, `analysis_parcels`, `publish_parcels`), schema in `docs/schema.md`. **Dropped:** PostGIS, since a static map needs no live server; it stays the upgrade path.
 - **Publishing:** one combined layer in EPSG:4326, without addresses or assessed values (the script fails if such a column reaches it) → FlatGeobuf → PMTiles (tippecanoe, z11-z16, no feature dropping; tile feature count must equal input lots).
-- **Map:** MapLibre GL JS 6.16.0 + pmtiles 4.4.1, pinned; OpenFreeMap Positron basemap (no API key); Okabe-Ito colors for land use (color-vision safe); GitHub Pages via Actions publishing `web/`. **Dropped:** a tile server or Mapbox (needs a key and hosting).
+- **Map:** MapLibre GL JS 5.24.1 (v6 has no UMD build) + pmtiles 4.4.1, pinned; OpenFreeMap Positron basemap (no API key); Okabe-Ito colors for land use (color-vision safe); GitHub Pages via Actions publishing `web/`. **Dropped:** a tile server or Mapbox (needs a key and hosting).
 
 ## 2026-12-06 · br-vs-us.md
 - **Decision:** compare what each cadastre models (land vs taxable property), coverage, CRS and units, how buildable area is regulated, tax base, access and privacy.

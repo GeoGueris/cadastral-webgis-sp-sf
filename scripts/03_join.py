@@ -33,7 +33,7 @@ SF_DROP = ["homeowner_exemption_value", "exemption_code", "exemption_code_defini
 USE_RULES = [
     ("other", r"n[ãa]o resid"),  # SP GIS "Não residencial": must come before "resid"
     ("vacant", r"terreno|vacant"),
-    ("mixed", r"misto|mixed|e outro uso"),
+    ("mixed", r"misto|mixed|e outro uso|loja e resid"),
     ("residential", r"resid|apartament|apartment|dwelling|flat|condominium|"
                     r"cooperative|tic bldg|town ?house"),
     ("parking", r"garag|estaciona|parking"),
