@@ -181,7 +181,10 @@ def zoning_sf(cfg, lots):
     for col in ["zoning_code", "zoning_roll"]:
         if col in out:
             both = out[out[col].notna() & out["zone_code"].notna()]
-            same = norm(both[col]) == norm(both["zone_code"])
+            # the parcel layer writes "NCT" for the named NCTs (NCT-MISSION...):
+            # a generic code that starts the detailed one counts as a match
+            a, b = norm(both[col]), norm(both["zone_code"])
+            same = pd.Series([y.startswith(x) for x, y in zip(a, b)], index=both.index)
             print(f"zoning layer = {col}: {same.sum()} of {len(both)} ({same.mean():.1%})")
     unknown = out.loc[out["zone_code"].notna() & out["far_max"].isna(), "zone_code"]
     print("zones without permitted FAR:", unknown.value_counts().to_dict())

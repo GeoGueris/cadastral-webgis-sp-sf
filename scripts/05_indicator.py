@@ -41,16 +41,22 @@ def main():
     # "below" the cap; its envelope is set by height and bulk instead.
     if "residential_exempt" in df:
         exempt = df["residential_exempt"].fillna(False).astype(bool)
-        df.loc[exempt & df["use_group"].eq("residential"), "far_class"] = "housing not FAR-capped"
+        housing = exempt & df["use_group"].eq("residential")
+        df.loc[housing, "far_class"] = "housing not FAR-capped"
+        df.loc[housing, "far_ratio"] = np.nan  # a ratio to a cap that does not apply
     if "far_review" in df:
         df.loc[df["far_review"].fillna(False).astype(bool), "far_class"] = "needs review"
 
     # Validation: lots far above the limit are rare in a real city; many of
     # them would point to a wrong table value or a wrong join.
     above = df["far_class"].eq("above limit (>100%)")
-    print(f"above permitted FAR: {above.sum()} of {df['far_ratio'].notna().sum()}")
+    valid = df["far_class"].isin(LABELS)
+    print(f"indicator valid for {valid.sum()} of {len(df)} lots; "
+          f"above permitted FAR: {above.sum()} of {valid.sum()}")
+    odd = df["use_group"].eq("vacant") & df["far_ratio"].ge(0.25)
+    print(f"'vacant' lots using >=25% of permitted FAR (check use label): {odd.sum()}")
     print(df["far_class"].value_counts().to_string())
-    print(df.groupby("use_group")["far_ratio"].median().round(2).to_string())
+    print(df[valid].groupby("use_group")["far_ratio"].median().round(2).to_string())
 
     df.to_file(path, layer="stg_parcels_indicator", driver="GPKG")
     print(f"-> {path} (stg_parcels_indicator)")
