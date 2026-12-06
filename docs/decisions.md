@@ -88,3 +88,7 @@
 - **Land use fix:** the GIS label "Não residencial" contains "resid" and was landing in residential (2,031 lots). Now the polygon use is the IPTU use with the largest summed built area (same rule as SF), and "não resid" is tested before "resid". **Dropped:** the GIS label, which is generic and says "Condomínio" for every condo.
 - **Lot area limit:** IPTU lot area matches the polygon (±10%) in only 72% of SP lots (97% in SF), with median ratio 1.00: no scale error, but FAR depends on the polygon, so this is a documented limitation.
 - **"Above limit" ≠ irregular:** 464 SP lots exceed the permitted FAR. Buildings may predate current law and IPTU built area includes areas the CA excludes (garages, etc.). Stated on the map.
+
+## 2026-12-06 · Map review: the largest lot
+- **Finding:** the biggest Cambuci lot (`03510301358`, 143,643 m², Rua da Independência) is in a ZOE and is almost certainly the Forte Cambuci army base (matched by street, zone and FAR 0.47 vs 0.52 cited in a 2024 CTLU document). Not a data error.
+- **Decision:** ZOE lots get their own class, "special zone (case by case)", in grey; "needs review" uses a light orange. **Dropped:** a strong orange, which made one lot out of 7,097 dominate the map (large areas draw the eye regardless of how many lots they represent).

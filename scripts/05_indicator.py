@@ -46,6 +46,9 @@ def main():
         df.loc[housing, "far_ratio"] = np.nan  # a ratio to a cap that does not apply
     if "far_review" in df:
         df.loc[df["far_review"].fillna(False).astype(bool), "far_class"] = "needs review"
+        # ZOE (e.g. the 14 ha army base on Rua da Independencia): the limit is
+        # set case by case, so it is a known special case, not an open question
+        df.loc[df["zone_code"].eq("ZOE"), "far_class"] = "special zone (case by case)"
 
     # Validation: lots far above the limit are rare in a real city; many of
     # them would point to a wrong table value or a wrong join.
