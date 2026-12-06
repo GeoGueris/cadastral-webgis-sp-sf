@@ -57,10 +57,15 @@ def weighted_overall(table, region):
     sizes = gpd.read_file(f"data/processed/{region}.gpkg", layer="analysis_parcels",
                           ignore_geometry=True)["far_class"].value_counts()
     t = table[(table["region"] == region) & table["right_%"].notna()]
-    w = sizes.reindex(t["class"]).to_numpy()
-    if w.sum() == 0:
-        return None
-    return round(float((w * t["right_%"].to_numpy()).sum() / w.sum()), 1)
+    if t.empty:
+        return "not reviewed yet"
+    w = sizes.reindex(t["class"]).fillna(0).to_numpy()
+    acc = float((w * t["right_%"].to_numpy()).sum() / w.sum())
+    # say how much of the map the number covers, so a partial review
+    # is not read as the accuracy of the whole map
+    covered = w.sum() / sizes.sum()
+    return (f"{acc:.1f}% (classes reviewed: {len(t)} of {sizes.size}, "
+            f"covering {covered:.0%} of lots; {int(t['reviewed'].sum())} lots answered)")
 
 
 def main():
@@ -75,7 +80,7 @@ def main():
         overall = {r: weighted_overall(table, r) for r in ("sp", "sf")}
         print(f"\n{title}\n{table.to_string(index=False)}\noverall (weighted): {overall}")
         out += [f"## {title}", "", md_table(table), "",
-                f"Overall, weighted by class size: SP {overall['sp']}%, SF {overall['sf']}%", ""]
+                f"Overall, weighted by class size: SP {overall['sp']}; SF {overall['sf']}", ""]
     Path("docs/review_results.md").write_text("\n".join(out), encoding="utf-8")
     print("-> docs/review_results.md")
 
