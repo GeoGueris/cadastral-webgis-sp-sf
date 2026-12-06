@@ -1,0 +1,4 @@
+zone_code,far_min,far_basic,far_max,height_max_m,source
+ZM,0.3,1,2,28,"Lei 16.402/2016 Quadro 3, as amended by Lei 18.081/2024"
+ZC,0.3,1,2,48,"Lei 16.402/2016 Quadro 3, as amended by Lei 18.081/2024"
+ZEIS-3,0.5,1,4,,"Lei 16.402/2016 Quadro 3, as amended by Lei 18.081/2024; note (g): CA max 2 if lot < 500 m2"

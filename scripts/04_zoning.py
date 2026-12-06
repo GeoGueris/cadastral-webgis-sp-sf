@@ -89,23 +89,39 @@ def zoning_sp(cfg, lots):
                             z["ouc_ca_field"]: "ouc_ca_max_text"})
 
     per = sp_layer(cfg, "ouc_perimeter", bbox)
+    per = per[per[z["ouc_perimeter_type_field"]] == "Perímetro"]  # drop sectors
     pj = largest_overlap(lots, per, [z["ouc_perimeter_field"]], crs, "ouc_perimeter")
     pj = pj.rename(columns={z["ouc_perimeter_field"]: "ouc_perimeter"})
 
     out = lots.join(zj, on="parcel_id").join(oj, on="parcel_id").join(pj, on="parcel_id")
 
-    # Permitted FAR: zone table (Quadro 3), then the OUC block value overrides
-    # CA maximo where it exists (perimetro de adesao, bought with CEPAC).
+    # 1. Zone table (Quadro 3, Lei 18.081/2024). Expandido follows it (art. 2,
+    #    par. 2 of Lei 18.079/2024 gives that perimeter no CA of its own).
     table = pd.read_csv("config/sp_far_limits.csv")
     out = out.merge(table[["zone_code", "far_basic", "far_max"]], on="zone_code",
                     how="left")
+    zeis3 = out["zone_code"].eq("ZEIS-3")
+    lot_area = out["lot_area_m2"].fillna(out["area_geom_m2"])
+    out.loc[zeis3 & (lot_area < 500), "far_max"] = 2.0  # Quadro 3, note (g)
+
+    # 2. Adesao: the OUC block CA max overrides the zone (bought with CEPAC).
+    #    ZEIS keep their own rule (art. 13). 'NA' text -> NaN.
     out["ouc_ca_max"] = out["ouc_ca_max_text"].map(first_number)
-    use_ouc = out["ouc_ca_max"].notna() & out["ouc_share"].ge(0.5)
+    adesao = out["ouc_perimeter"].eq("Adesão")
+    use_ouc = adesao & ~zeis3 & out["ouc_ca_max"].notna() & out["ouc_share"].ge(0.5)
     out["far_max"] = out["ouc_ca_max"].where(use_ouc, out["far_max"])
-    out["far_max_source"] = np.where(use_ouc, "OUC block (Lei 18.079/2024)",
-                                     np.where(out["far_max"].notna(),
-                                              "zone (Lei 18.081/2024, Quadro 3)", None))
+    out["far_max_source"] = np.select(
+        [use_ouc, out["far_max"].notna()],
+        ["OUC block (Lei 18.079/2024)", "zone (Lei 18.081/2024, Quadro 3)"], None)
+
+    # 3. Cases the simple rule cannot settle: flag, do not guess.
+    #    Adesao lots without a block CA (parks, proposed green areas), ZOE
+    #    (rule set case by case), and the art. 11 / art. 21 exceptions
+    #    (avenue frontage strips, station surroundings), not modelled here.
+    out["far_review"] = (adesao & ~zeis3 & ~use_ouc) | out["zone_code"].eq("ZOE")
     out["residential_exempt"] = False  # SP CA counts every use
+    print(f"permitted FAR source: {pd.Series(out['far_max_source']).value_counts().to_dict()}")
+    print(f"flagged for review: {out['far_review'].sum()}")
     unknown = out.loc[out["zone_code"].notna() & out["far_max"].isna(), "zone_code"]
     print("zones without permitted FAR:", unknown.value_counts().to_dict())
     return out

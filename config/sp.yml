@@ -12,5 +12,13 @@ sources:
   wfs: "https://wfs.geosampa.prefeitura.sp.gov.br/geoserver/geoportal/wfs"
   parcels_layer: "geoportal:lote_cidadao"
   iptu_metadata: "https://metadados.geosampa.prefeitura.sp.gov.br/geonetwork/srv/api/records/b971efa1-aad5-42f3-ad28-18f1f4efe270"
-  zoning: TODO
   buildings: TODO
+zoning:                  # GeoSampa WFS layers (checked 2026-12-06)
+  zones: "geoportal:perimetro_zona_lei_18081_24"
+  zone_field: "tx_zoneamento_perimetro"
+  ouc_perimeter: "geoportal:oucbt_perimetro"        # OUC Bairros do Tamanduatei
+  ouc_perimeter_type_field: "tx_tipo_perimetro"     # keep 'Perímetro' (drops sectors)
+  ouc_perimeter_field: "nm_perimetro"               # 'Adesão' / 'Expandido'
+  ouc_blocks: "geoportal:oucbt_parametro_urbanistico_quadra"
+  ouc_type_field: "cd_parametro"                    # e.g. T2c, Q2, Q2a
+  ouc_ca_field: "tx_coeficiente_aproveitamento_maximo"

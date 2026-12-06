@@ -33,12 +33,15 @@ SF_DROP = ["homeowner_exemption_value", "exemption_code", "exemption_code_defini
 USE_RULES = [
     ("vacant", r"terreno|vacant"),
     ("mixed", r"misto|mixed"),
-    ("residential", r"resid|apartamento|dwelling|flat|condominium|cooperative"),
+    ("residential", r"resid|apartament|apartment|dwelling|flat|condominium|"
+                    r"cooperative|tic bldg|town ?house"),
     ("parking", r"garag|estaciona|parking"),
     ("industrial", r"ind[uú]str|warehouse|armaz|dep[oó]sito|pdr"),
-    ("commercial", r"com[eé]rcio|commercial|office|escrit|servi[cç]o|retail|hotel"),
-    ("institutional", r"templo|escola|hospital|government|institut|church|school|"
-                      r"cultur|esport"),
+    ("institutional", r"templo|escola|hospital|government|\bgov\b|institut|church|"
+                      r"school|cultur|esport|club|lodge|police|fire station|library|"
+                      r"theat|convalescent|nursing"),
+    ("commercial", r"com[eé]rcio|commercial|office|escrit|servi[cç]o|retail|hotel|"
+                   r"motel|bank|gas station"),
 ]
 
 
@@ -259,7 +262,9 @@ def main():
     # The detailed class ("Vacant Lot Residential") beats the generic use
     # ("Miscellaneous/Mixed-Use") when the source has one.
     label = df["land_use_detail"] if "land_use_detail" in df else df["land_use"]
-    df["use_group"] = label.map(use_group).fillna(df["land_use"].map(use_group))
+    group = label.map(use_group)
+    fallback = group.isna() | group.eq("other")
+    df["use_group"] = group.where(~fallback, df["land_use"].map(use_group))
 
     # Validation: FAR cannot exceed the number of stories by much
     # (that would mean more than 100% lot coverage on every floor).
