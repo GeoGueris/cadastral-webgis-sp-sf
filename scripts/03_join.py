@@ -34,10 +34,11 @@ USE_RULES = [
     ("vacant", r"terreno|vacant"),
     ("mixed", r"misto|mixed"),
     ("residential", r"resid|apartamento|dwelling|flat|condominium|cooperative"),
+    ("parking", r"garag|estaciona|parking"),
     ("industrial", r"ind[uú]str|warehouse|armaz|dep[oó]sito|pdr"),
     ("commercial", r"com[eé]rcio|commercial|office|escrit|servi[cç]o|retail|hotel"),
     ("institutional", r"templo|escola|hospital|government|institut|church|school|"
-                      r"cultur|esport|garag|estaciona|parking"),
+                      r"cultur|esport"),
 ]
 
 
@@ -93,7 +94,13 @@ def join_sf(cfg, args):
 
     # 2. Aggregate units to the lot. Sum property_area (each unit has its own floor
     # area); never sum lot_area (repeated or 0 on condo units).
-    biggest = roll.sort_values("property_area", ascending=False).drop_duplicates("mapblklot")
+    # Lot use = the use with the largest summed floor area (a 212-unit condo
+    # with one big garage stays residential).
+    by_use = (roll.groupby(["mapblklot", "use_definition", "property_class_code_definition"],
+                           dropna=False)["property_area"].sum().reset_index()
+              .sort_values("property_area", ascending=False).drop_duplicates("mapblklot")
+              .set_index("mapblklot"))
+    first = roll.drop_duplicates("mapblklot").set_index("mapblklot")
     agg = roll.groupby("mapblklot").agg(
         n_roll_records=("parcel_number", "size"),
         built_area_sqft=("property_area", "sum"),
@@ -105,9 +112,9 @@ def join_sf(cfg, args):
     )
     agg["year_built"] = (roll[roll["year_property_built"] > 1800]
                          .groupby("mapblklot")["year_property_built"].min())
-    agg["land_use"] = biggest.set_index("mapblklot")["use_definition"]
-    agg["land_use_detail"] = biggest.set_index("mapblklot")["property_class_code_definition"]
-    agg["zoning_roll"] = biggest.set_index("mapblklot")["zoning_code"]
+    agg["land_use"] = by_use["use_definition"]
+    agg["land_use_detail"] = by_use["property_class_code_definition"]
+    agg["zoning_roll"] = first["zoning_code"]
 
     # 3. Attach to lots (keep every lot, even without roll record)
     lots = lots.drop(columns=["land_use", "lot_area_m2", "built_area_m2", "far"])
@@ -117,6 +124,13 @@ def join_sf(cfg, args):
     out.loc[out["lot_area_m2"] <= 0, "lot_area_m2"] = np.nan
     out["fiscal_year"] = year
     out = out.drop(columns=["built_area_sqft", "lot_area_roll_sqft"])
+
+    # Built area 0 on a lot that has an assessed building = missing, not empty.
+    # Left as 0 it would look like a fully unbuilt lot.
+    missing = out["built_area_m2"].eq(0) & out["improvement_value_usd"].gt(0)
+    out.loc[missing, "built_area_m2"] = np.nan
+    out["n_stories"] = out["n_stories"].where(out["n_stories"] > 0)
+    print(f"built area 0 but building assessed -> set to null: {missing.sum()}")
 
     # 4. Validation: lot area in the roll vs polygon area (independent sources)
     ratio = out["lot_area_m2"] / out["area_geom_m2"]
@@ -242,13 +256,17 @@ def main():
 
     # Actual FAR, same denominator in both cities: polygon area in metric CRS.
     df["far"] = (df["built_area_m2"] / df["area_geom_m2"]).round(2)
-    df["use_group"] = df["land_use"].map(use_group)
+    # The detailed class ("Vacant Lot Residential") beats the generic use
+    # ("Miscellaneous/Mixed-Use") when the source has one.
+    label = df["land_use_detail"] if "land_use_detail" in df else df["land_use"]
+    df["use_group"] = label.map(use_group).fillna(df["land_use"].map(use_group))
 
     # Validation: FAR cannot exceed the number of stories by much
     # (that would mean more than 100% lot coverage on every floor).
     if "n_stories" in df:
-        bad = df["far"] > df["n_stories"].clip(lower=1) * 1.2
-        print(f"FAR above stories x1.2 (check in QA): {bad.sum()}")
+        bad = df["far"] > df["n_stories"] * 1.2  # NaN stories -> not flagged
+        print(f"FAR above stories x1.2 (check in QA): {bad.sum()} "
+              f"(condos: {(bad & df['qa_guess'].eq('condo')).sum()})")
         df["qa_far_flag"] = bad
     print(df["far"].describe(percentiles=[.25, .5, .75, .95]).round(2).to_string())
     print(df["use_group"].value_counts(dropna=False).to_string())
