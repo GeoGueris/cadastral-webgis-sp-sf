@@ -60,7 +60,11 @@ def main():
                             "Área verde a requalificar"]))
     df.loc[public, ["far_ratio"]] = np.nan
     df.loc[public, "far_class"] = "public space (not applicable)"
-    proposed = block.eq("Área Verde proposta") & ~public
+    # At least half the lot inside the planned park (some lots touch it by 1%).
+    # ZEIS-3 lots included: the class reports the OUC map, not which rule wins.
+    share = df.get("ouc_share", pd.Series(0, index=df.index)).fillna(0)
+    proposed = block.eq("Área Verde proposta") & share.ge(0.5) & ~public
+    df.loc[proposed, "far_ratio"] = np.nan
     df.loc[proposed, "far_class"] = "proposed green area (OUC)"
 
     # Validation: lots far above the limit are rare in a real city; many of

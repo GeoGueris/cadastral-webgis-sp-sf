@@ -98,3 +98,4 @@
 - **Cause of the mistake:** the overlap join picked the single largest OUC polygon (42%), below the 50% threshold, although three polygons with the same CA 2 covered 75%.
 - **Fix:** overlap areas are summed per attribute value before picking the largest. **Dropped:** lowering the threshold, which would hide genuinely split lots.
 - **New classes:** "public space (not applicable)" for municipal lots, access ways, squares and green areas to requalify (a ratio of built area makes no sense there); "proposed green area (OUC)" for private lots the OUC plans to turn into parks (a planned change of use, not unused potential).
+- **Proposed green area threshold:** only lots with at least 50% of their area inside the planned park (28 of 125 touched it by less, some by 1%). ZEIS-3 lots stay in the class: it reports what the OUC map says; which rule prevails is a legal question left open.
