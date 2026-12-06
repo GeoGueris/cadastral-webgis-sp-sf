@@ -42,8 +42,8 @@
     Descriptive indicator from public data. Not a legal or valuation opinion.
     "Above limit" does not mean irregular: buildings may predate current rules,
     and tax-roll floor area can include areas the zoning count excludes (e.g. garages).
-    "Planned park" marks lots the OUC plan designates as future green areas; most are
-    built today (warehouses, houses).
+    The dashed green outline marks lots the OUC plan designates as future parks;
+    most are built today (warehouses, houses).
     In SF the FAR cap does not apply to housing in most districts (Planning Code
     Sec. 124(b)). Sources: GeoSampa (CC BY-SA), DataSF (PDDL). Student portfolio project.
     <a href="https://github.com/GeoGueris/cadastral-webgis-sp-sf">Code and method</a>.
@@ -71,7 +71,6 @@ const RATIO = [
   ["above limit (>100%)", "#08306b"],
   ["housing not FAR-capped", "#c7e9c0"],
   ["needs review", "#fdd0a2"],
-  ["planned park (OUC), not built yet", "#a6d96a"],
   ["special zone (case by case)", "#9e9e9e"],
   ["public space (not applicable)", "#cfcfcf"],
   ["no permitted FAR", "#e8e8e8"],
@@ -107,6 +106,13 @@ map.on("load", () => {
     id: "lots-line", type: "line", source: "parcels", "source-layer": "parcels",
     paint: { "line-color": "#555", "line-width": 0.3 },
   });
+  // Plan, not reality: lots the OUC designates as future parks get a dashed
+  // green outline on top of their normal color.
+  map.addLayer({
+    id: "planned-park", type: "line", source: "parcels", "source-layer": "parcels",
+    filter: ["any", ["==", ["get", "planned_park"], true], ["==", ["get", "planned_park"], 1]],
+    paint: { "line-color": "#1a9641", "line-width": 2.5, "line-dasharray": [2, 1] },
+  });
   setTheme("ratio");
 });
 
@@ -115,7 +121,8 @@ function setTheme(theme) {
   map.setPaintProperty("lots", "fill-color",
     matchExpr(theme === "ratio" ? "far_class" : "use_group", pairs));
   document.getElementById("legend").innerHTML = pairs
-    .map(([k, c]) => `<div><span style="background:${c}"></span>${k}</div>`).join("");
+    .map(([k, c]) => `<div><span style="background:${c}"></span>${k}</div>`).join("") +
+    `<div><span style="border:2.5px dashed #1a9641;background:none"></span>planned park (OUC), not built</div>`;
   document.getElementById("show-ratio").classList.toggle("on", theme === "ratio");
   document.getElementById("show-use").classList.toggle("on", theme === "use");
 }
@@ -143,6 +150,7 @@ map.on("click", "lots", (e) => {
     Lot: ${fmt(p.area_geom_m2, 0)} m² · Built: ${fmt(p.built_area_m2, 0)} m²<br>
     FAR: ${fmt(p.far)} of ${fmt(p.far_max)} permitted (${p.far_class})<br>
     <small>Limit: ${p.far_max_source ?? "n/a"}${exempt ? "; does not cap housing" : ""}</small>
+    ${p.planned_park === true || p.planned_park === 1 ? "<br><small>Planned park in the OUC plan (Lei 18.079/2024), not built</small>" : ""}
   `).addTo(map);
 });
 // Right-click anywhere: coordinates in the "lat, lng" order Google Maps expects

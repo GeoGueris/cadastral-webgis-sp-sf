@@ -63,9 +63,10 @@ def main():
     # At least half the lot inside the planned park (some lots touch it by 1%).
     # ZEIS-3 lots included: the class reports the OUC map, not which rule wins.
     share = df.get("ouc_share", pd.Series(0, index=df.index)).fillna(0)
-    proposed = block.eq("Área Verde proposta") & share.ge(0.5) & ~public
-    df.loc[proposed, "far_ratio"] = np.nan
-    df.loc[proposed, "far_class"] = "planned park (OUC), not built yet"
+    # The plan is a separate fact from what exists today: the lot keeps its
+    # FAR class (72 of 97 are built) and the map draws the plan as an outline.
+    df["planned_park"] = block.eq("Área Verde proposta") & share.ge(0.5) & ~public
+    print(f"lots in a planned OUC park (>=50% of area): {df['planned_park'].sum()}")
 
     # Validation: lots far above the limit are rare in a real city; many of
     # them would point to a wrong table value or a wrong join.

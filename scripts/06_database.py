@@ -60,11 +60,12 @@ SOURCES = {
 ANALYSIS = ["parcel_id", "qa_guess", "n_units", "land_use", "use_group", "lot_area_m2",
             "area_geom_m2", "built_area_m2", "n_stories", "year_built", "far", "zone_code",
             "height_district", "ouc_perimeter", "far_basic", "far_max", "far_max_source",
-            "residential_exempt", "far_review", "far_ratio", "far_class", "fiscal_year",
+            "residential_exempt", "far_review", "far_ratio", "far_class", "planned_park",
+            "fiscal_year",
             "land_value_m2_brl", "land_value_usd", "improvement_value_usd"]
 PUBLISH = ["region", "parcel_id", "qa_guess", "n_units", "use_group", "area_geom_m2",
            "built_area_m2", "far", "zone_code", "far_max", "far_max_source",
-           "residential_exempt", "far_ratio", "far_class"]
+           "residential_exempt", "far_ratio", "far_class", "planned_park"]
 
 
 def build(region):
@@ -74,6 +75,7 @@ def build(region):
     for col in ANALYSIS:          # columns that exist in only one city
         if col not in df:
             df[col] = None
+    df["planned_park"] = df["planned_park"].fillna(False).astype(bool)
     analysis = df[ANALYSIS + ["geometry"]].rename_geometry("geom")
     assert analysis["parcel_id"].is_unique, "parcel_id must be a primary key"
 

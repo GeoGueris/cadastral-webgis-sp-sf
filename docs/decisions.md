@@ -104,3 +104,4 @@
 - **Trigger:** a "proposed green area" block is warehouses on satellite imagery. The data is right (the OUC plans a park there), but the class name misled. Renamed "planned park (OUC), not built yet".
 - **Decision:** measure thematic accuracy on a stratified random sample: up to 25 lots per map class and city (fixed seed), classes smaller than that reviewed in full. Reviewer marks class and land use right / wrong / unsure over satellite imagery; 09 reports the share right with a 95% Wilson interval per class (ISO 19157 / ET-CQDG thematic accuracy).
 - **Dropped:** reviewing every lot (weeks) and reviewing only odd-looking lots (biased: finds errors only where we already looked).
+- **Revised:** planned parks are no longer a fill class. The lot keeps its FAR class (72 of 97 are built today) and the plan is drawn as a dashed green outline. **Dropped:** a green fill, which made a plan look like an existing park. Reality and plan are different layers of information.
