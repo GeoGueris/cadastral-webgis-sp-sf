@@ -97,5 +97,10 @@
 - **Finding:** the orange shapes at Praça Alberto Lion are public squares and traffic islands (municipal lots, zone "Praça/Canteiro", OUC "parks, squares and islands"). One irregular lot next to them (Av. do Estado, workshop, CA 1.05 of 2) was flagged by mistake.
 - **Cause of the mistake:** the overlap join picked the single largest OUC polygon (42%), below the 50% threshold, although three polygons with the same CA 2 covered 75%.
 - **Fix:** overlap areas are summed per attribute value before picking the largest. **Dropped:** lowering the threshold, which would hide genuinely split lots.
-- **New classes:** "public space (not applicable)" for municipal lots, access ways, squares and green areas to requalify (a ratio of built area makes no sense there); "proposed green area (OUC)" for private lots the OUC plans to turn into parks (a planned change of use, not unused potential).
+- **New classes:** "public space (not applicable)" for municipal lots, access ways, squares and green areas to requalify (a ratio of built area makes no sense there); "planned park (OUC), not built yet" for private lots the OUC plans to turn into parks (a planned change of use, not unused potential).
 - **Proposed green area threshold:** only lots with at least 50% of their area inside the planned park (28 of 125 touched it by less, some by 1%). ZEIS-3 lots stay in the class: it reports what the OUC map says; which rule prevails is a legal question left open.
+
+## 2026-12-06 · Human review by stratified sample (08, 09)
+- **Trigger:** a "proposed green area" block is warehouses on satellite imagery. The data is right (the OUC plans a park there), but the class name misled. Renamed "planned park (OUC), not built yet".
+- **Decision:** measure thematic accuracy on a stratified random sample: up to 25 lots per map class and city (fixed seed), classes smaller than that reviewed in full. Reviewer marks class and land use right / wrong / unsure over satellite imagery; 09 reports the share right with a 95% Wilson interval per class (ISO 19157 / ET-CQDG thematic accuracy).
+- **Dropped:** reviewing every lot (weeks) and reviewing only odd-looking lots (biased: finds errors only where we already looked).

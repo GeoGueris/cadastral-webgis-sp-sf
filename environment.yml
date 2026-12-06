@@ -13,3 +13,4 @@ dependencies:
   - jupyterlab     # exploratory notebooks
   - tippecanoe     # vector tiles for the web map
   - go-pmtiles     # PMTiles CLI (pmtiles show)
+  - tabulate       # markdown tables in 09_review_accuracy

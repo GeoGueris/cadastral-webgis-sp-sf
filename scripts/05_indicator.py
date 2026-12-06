@@ -65,7 +65,7 @@ def main():
     share = df.get("ouc_share", pd.Series(0, index=df.index)).fillna(0)
     proposed = block.eq("Área Verde proposta") & share.ge(0.5) & ~public
     df.loc[proposed, "far_ratio"] = np.nan
-    df.loc[proposed, "far_class"] = "proposed green area (OUC)"
+    df.loc[proposed, "far_class"] = "planned park (OUC), not built yet"
 
     # Validation: lots far above the limit are rare in a real city; many of
     # them would point to a wrong table value or a wrong join.
