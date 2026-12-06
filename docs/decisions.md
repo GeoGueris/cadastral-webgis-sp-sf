@@ -43,3 +43,18 @@
 - **Comparable area:** `area_geom_m2` computed in each city's metric CRS (31983 / 32610); cadastral areas kept separately.
 - **Validation:** SP 7,097 lots; SF 12,169 records = 7,292 lots; lots cover ~78% (Cambuci) and ~67% (Mission) of the district area.
 - **Pending:** SF FAR needs the tax roll; 41 SP lots without lot area; QA review deferred.
+
+## 2026-12-06 · DataSF portal moved (config fix)
+- **Context:** `data.sfgov.org` now answers HTTP 301 to `data.sf.gov`.
+- **Decision:** point `config/sf.yml` to the new host.
+- **Dropped:** relying on the redirect (clients that do not follow redirects fail silently or with HTML).
+
+## 2026-12-06 · Fiscal join (03_join)
+- **Sources:** SF Assessor Historical Secured Property Tax Rolls (DataSF `wv5m-vpq2`, closed roll 2025, 11,154 rows in the Mission). SP IPTU cadastro fiscal (GeoSampa bulk CSV, manual download: the site has an anti-bot check).
+- **SF units → lot:** each roll row is a `blklot`; mapped to its `mapblklot` through the raw parcels. `property_area` is summed; `lot_area` is never summed (3,480 of 3,908 condo-unit rows have 0, others repeat the lot). 11 rows have no parcel; 57 of 7,292 lots have no roll record (45 condos, 12 regular).
+- **SP units → polygon:** regular lots join on the SQL; condo units join on setor+quadra+'C'+condominium. Built area is summed; lot area (repeated on every unit) takes the max. All 297 SP condo polygons had no built area in the GIS layer, so the IPTU sum is the only source.
+- **Privacy:** IPTU columns with names, CPF/CNPJ are never read (`usecols`). SF exemption fields (they reveal owner-occupancy) are dropped.
+- **FAR denominator:** `area_geom_m2` in both cities. **Dropped:** cadastral lot area. It matches the polygon within 10% in 96.9% of SF lots, but has gross errors (max 58 million sq ft) and is 0 on most condo units.
+- **Land use:** the SF detailed class is read before the generic one ("Vacant Lot Residential" was landing in "mixed"); the lot use is the one with the largest summed floor area (a 212-unit condo with a large garage stays residential). Common groups: residential, mixed, commercial, industrial, parking, institutional, vacant.
+- **Missing vs zero:** SF built area 0 on a lot with an assessed improvement value is set to null. **Dropped:** keeping 0, which would make built lots look empty and inflate "room to grow".
+- **Validation (N3, consistency):** roll lot area vs polygon (96.9% within 10%); FAR above 1.2 × stories flagged in `qa_far_flag` (stories 0 = unknown, not flagged).
