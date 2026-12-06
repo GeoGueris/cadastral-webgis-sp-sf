@@ -44,7 +44,10 @@ def largest_overlap(lots, zones, cols, crs, prefix):
     zones_m["geometry"] = zones_m.make_valid()
     inter = gpd.overlay(lots_m, zones_m, how="intersection", keep_geom_type=True)
     inter["a"] = inter.area
-    best = inter.sort_values("a", ascending=False).drop_duplicates("parcel_id")
+    # Several zone polygons with the same attributes count together (a lot
+    # covered 42% + 23% + 10% by three "CA 2" blocks is 75% "CA 2").
+    parts = inter.groupby(["parcel_id"] + cols, dropna=False)["a"].sum().reset_index()
+    best = parts.sort_values("a", ascending=False).drop_duplicates("parcel_id")
     best = best.set_index("parcel_id")
     lot_area = lots_m.set_index("parcel_id").area
     best[f"{prefix}_share"] = (best["a"] / lot_area.reindex(best.index)).round(2)

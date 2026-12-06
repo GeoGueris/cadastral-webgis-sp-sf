@@ -92,3 +92,9 @@
 ## 2026-12-06 · Map review: the largest lot
 - **Finding:** the biggest Cambuci lot (`03510301358`, 143,643 m², Rua da Independência) is in a ZOE and is almost certainly the Forte Cambuci army base (matched by street, zone and FAR 0.47 vs 0.52 cited in a 2024 CTLU document). Not a data error.
 - **Decision:** ZOE lots get their own class, "special zone (case by case)", in grey; "needs review" uses a light orange. **Dropped:** a strong orange, which made one lot out of 7,097 dominate the map (large areas draw the eye regardless of how many lots they represent).
+
+## 2026-12-06 · Map review: squares, traffic islands and split lots
+- **Finding:** the orange shapes at Praça Alberto Lion are public squares and traffic islands (municipal lots, zone "Praça/Canteiro", OUC "parks, squares and islands"). One irregular lot next to them (Av. do Estado, workshop, CA 1.05 of 2) was flagged by mistake.
+- **Cause of the mistake:** the overlap join picked the single largest OUC polygon (42%), below the 50% threshold, although three polygons with the same CA 2 covered 75%.
+- **Fix:** overlap areas are summed per attribute value before picking the largest. **Dropped:** lowering the threshold, which would hide genuinely split lots.
+- **New classes:** "public space (not applicable)" for municipal lots, access ways, squares and green areas to requalify (a ratio of built area makes no sense there); "proposed green area (OUC)" for private lots the OUC plans to turn into parks (a planned change of use, not unused potential).

@@ -50,6 +50,19 @@ def main():
         # set case by case, so it is a known special case, not an open question
         df.loc[df["zone_code"].eq("ZOE"), "far_class"] = "special zone (case by case)"
 
+    # Public squares, traffic islands, access ways: "how much of the permitted
+    # FAR is used" does not apply. Private lots the OUC marks as future parks
+    # get their own class (planned change of use, not unused potential).
+    block = df.get("ouc_block_type", pd.Series(index=df.index, dtype=object))
+    public = (df["qa_guess"].isin(["municipal", "access_way"])
+              | df["zone_code"].eq("Praça/Canteiro")
+              | block.isin(["Parques, praças e canteiros existentes",
+                            "Área verde a requalificar"]))
+    df.loc[public, ["far_ratio"]] = np.nan
+    df.loc[public, "far_class"] = "public space (not applicable)"
+    proposed = block.eq("Área Verde proposta") & ~public
+    df.loc[proposed, "far_class"] = "proposed green area (OUC)"
+
     # Validation: lots far above the limit are rare in a real city; many of
     # them would point to a wrong table value or a wrong join.
     above = df["far_class"].eq("above limit (>100%)")
