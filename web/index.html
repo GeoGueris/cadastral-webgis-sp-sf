@@ -138,10 +138,7 @@ map.on("click", "lots", (e) => {
     Use: ${p.use_group ?? "n/a"} · Zone: ${p.zone_code ?? "n/a"}<br>
     Lot: ${fmt(p.area_geom_m2, 0)} m² · Built: ${fmt(p.built_area_m2, 0)} m²<br>
     FAR: ${fmt(p.far)} of ${fmt(p.far_max)} permitted (${p.far_class})<br>
-    <small>Limit: ${p.far_max_source ?? "n/a"}${exempt ? "; does not cap housing" : ""}</small><br>
-    Lot center: <b>${p.lat}, ${p.lng}</b>
-    <a href="https://www.google.com/maps?q=${p.lat},${p.lng}" target="_blank"
-       rel="noopener">Google Maps</a>
+    <small>Limit: ${p.far_max_source ?? "n/a"}${exempt ? "; does not cap housing" : ""}</small>
   `).addTo(map);
 });
 // Right-click anywhere: coordinates in the "lat, lng" order Google Maps expects
