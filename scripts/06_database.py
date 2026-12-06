@@ -64,7 +64,7 @@ ANALYSIS = ["parcel_id", "qa_guess", "n_units", "land_use", "use_group", "lot_ar
             "land_value_m2_brl", "land_value_usd", "improvement_value_usd"]
 PUBLISH = ["region", "parcel_id", "qa_guess", "n_units", "use_group", "area_geom_m2",
            "built_area_m2", "far", "zone_code", "far_max", "far_max_source",
-           "residential_exempt", "far_ratio", "far_class"]
+           "residential_exempt", "far_ratio", "far_class", "lat", "lng"]
 
 
 def build(region):
@@ -90,7 +90,11 @@ def build(region):
     analysis.to_file(out, layer="analysis_parcels", driver="GPKG")
     pyogrio.write_dataframe(meta, out, layer="meta_datasets")
 
-    publish = analysis.assign(region=region).to_crs(4326)[PUBLISH + ["geom"]]
+    # Lot "center" for the popup: a point guaranteed inside the polygon.
+    # Dropped: the centroid, which falls outside L-shaped or curved lots.
+    inside = analysis.geometry.representative_point().to_crs(4326)
+    analysis_pub = analysis.assign(region=region, lat=inside.y.round(6), lng=inside.x.round(6))
+    publish = analysis_pub.to_crs(4326)[PUBLISH + ["geom"]]
     publish.to_file(out, layer="publish_parcels", driver="GPKG")
     print(f"{region}: {len(analysis)} lots, {len(meta)} metadata rows -> {out}")
     return publish
