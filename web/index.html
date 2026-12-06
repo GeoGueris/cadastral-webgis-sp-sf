@@ -141,6 +141,23 @@ map.on("click", "lots", (e) => {
     <small>Limit: ${p.far_max_source ?? "n/a"}${exempt ? "; does not cap housing" : ""}</small>
   `).addTo(map);
 });
+// Right-click anywhere: coordinates in the "lat, lng" order Google Maps expects
+// (MapLibre gives lng, lat). 6 decimals ~ 0.1 m, more than the data supports.
+map.on("contextmenu", (e) => {
+  const lat = e.lngLat.lat.toFixed(6);
+  const lng = e.lngLat.lng.toFixed(6);
+  const text = `${lat}, ${lng}`;
+  const url = `https://www.google.com/maps?q=${lat},${lng}`;
+  const popup = new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`
+    <b>${text}</b><br>
+    <button id="copy-coords">Copy</button>
+    <a href="${url}" target="_blank" rel="noopener">Open in Google Maps</a>
+    <br><small>WGS 84 (EPSG:4326), decimal degrees</small>
+  `).addTo(map);
+  popup.getElement().querySelector("#copy-coords").onclick = (ev) => {
+    navigator.clipboard.writeText(text).then(() => (ev.target.textContent = "Copied"));
+  };
+});
 map.on("mouseenter", "lots", () => (map.getCanvas().style.cursor = "pointer"));
 map.on("mouseleave", "lots", () => (map.getCanvas().style.cursor = ""));
 </script>
