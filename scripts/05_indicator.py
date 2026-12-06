@@ -36,16 +36,19 @@ def main():
     # Why a lot has no class, so the map can say it instead of showing a gap
     df.loc[df["far_max"].isna(), "far_class"] = "no permitted FAR"
     df.loc[df["far"].isna(), "far_class"] = "no built area data"
+    # SF Sec. 124(b): the FAR cap does not apply to housing in R, NC and
+    # mixed-use districts. A residential lot there is neither "above" nor
+    # "below" the cap; its envelope is set by height and bulk instead.
+    if "residential_exempt" in df:
+        exempt = df["residential_exempt"].fillna(False).astype(bool)
+        df.loc[exempt & df["use_group"].eq("residential"), "far_class"] = "housing not FAR-capped"
     if "far_review" in df:
         df.loc[df["far_review"].fillna(False).astype(bool), "far_class"] = "needs review"
 
     # Validation: lots far above the limit are rare in a real city; many of
     # them would point to a wrong table value or a wrong join.
-    above = df["far_ratio"] > 1
+    above = df["far_class"].eq("above limit (>100%)")
     print(f"above permitted FAR: {above.sum()} of {df['far_ratio'].notna().sum()}")
-    if "residential_exempt" in df:
-        print("  of which in districts where the FAR cap does not bind housing:",
-              (above & df["residential_exempt"].fillna(False).astype(bool)).sum())
     print(df["far_class"].value_counts().to_string())
     print(df.groupby("use_group")["far_ratio"].median().round(2).to_string())
 

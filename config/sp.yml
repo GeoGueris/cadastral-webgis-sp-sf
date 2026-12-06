@@ -15,7 +15,7 @@ sources:
   buildings: TODO
 zoning:                  # GeoSampa WFS layers (checked 2026-12-06)
   zones: "geoportal:perimetro_zona_lei_18081_24"
-  zone_field: "tx_zoneamento_perimetro"
+  zone_field: "cd_zoneamento_perimetro"     # short code (ZM, ZC, ZEIS-3); tx_ has the long name
   ouc_perimeter: "geoportal:oucbt_perimetro"        # OUC Bairros do Tamanduatei
   ouc_perimeter_type_field: "tx_tipo_perimetro"     # keep 'Perímetro' (drops sectors)
   ouc_perimeter_field: "nm_perimetro"               # 'Adesão' / 'Expandido'

@@ -58,3 +58,17 @@
 - **Land use:** the SF detailed class is read before the generic one ("Vacant Lot Residential" was landing in "mixed"); the lot use is the one with the largest summed floor area (a 212-unit condo with a large garage stays residential). Common groups: residential, mixed, commercial, industrial, parking, institutional, vacant.
 - **Missing vs zero:** SF built area 0 on a lot with an assessed improvement value is set to null. **Dropped:** keeping 0, which would make built lots look empty and inflate "room to grow".
 - **Validation (N3, consistency):** roll lot area vs polygon (96.9% within 10%); FAR above 1.2 × stories flagged in `qa_far_flag` (stories 0 = unknown, not flagged).
+
+## 2026-12-06 · Zoning and permitted FAR (04_zoning)
+- **Join method:** largest overlap (lot area inside each zone). **Dropped:** representative point, which picks an arbitrary zone for lots split by a border (SF: 9 split by zoning, 116 by height district).
+- **SF permitted FAR:** Planning Code Table 124 (Table 210.3 for PDR). Mixed-use and PDR districts take the value of their height district (40-48 ft 3.0; 50-58 ft 4.0; 65-68 ft 5.0; 80-85 ft 6.0; above 85 ft 7.5; SALI max 6.0). Base height = first number of the code (`85//120-R-4` → 85). District P has no FAR (92 lots).
+- **SF residential exemption:** Sec. 124(b): "In R, RC, NC, and Mixed Use Districts, Floor Area Ratio limits shall not apply to Residential Uses". Stored per district (`residential_exempt`); the indicator does not classify residential lots there (832 of 878 lots "above the cap" were housing in exempt districts).
+- **SP permitted FAR:** zone CA from Quadro 3 (Lei 16.402/2016 as amended by Lei 18.081/2024): ZM 1/2, ZC 1/2, ZEIS-3 1/4 (2 if lot < 500 m², note g). The whole Cambuci is inside the OUC Bairros do Tamanduateí (Lei 18.079/2024): in the Adesão perimeter the block CA max (T2c = 4, Q2/Q2a = 2) overrides the zone, except ZEIS (art. 13). Expandido follows the zone (art. 2 § 2 gives it no CA of its own; our reading, not express text).
+- **Not modelled (flagged `far_review`):** Adesão lots with no block CA (parks, green areas), ZOE, the art. 11 avenue strips and the art. 21 station surroundings. **Dropped:** guessing those values.
+- **SP zone field:** `cd_zoneamento_perimetro` (short code). `tx_zoneamento_perimetro` holds the long name and matched nothing in the table.
+- **Validation (N3):** SF zoning layer vs zoning code on the parcel layer and on the tax roll, after removing hyphens ("RH2" = "RH-2"). The roll records zoning "as of last sale", so it lags.
+- **Limit:** a study estimate from public data, not a legal opinion on what can be built.
+
+## 2026-12-06 · Indicator: actual vs permitted FAR (05_indicator)
+- **Formula:** `far_ratio = far / far_max`. Fixed classes: <25%, 25-75%, 75-100%, >100%, plus explicit reasons (no permitted FAR, no built area data, needs review, housing not FAR-capped).
+- **Dropped:** quantile classes (change between cities and hide that one city is denser), and any "where to grow" score (deferred to a separate study with official/scientific methods and environmental and social factors).

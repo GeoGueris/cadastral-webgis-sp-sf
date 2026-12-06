@@ -174,12 +174,15 @@ def zoning_sf(cfg, lots):
                                      None)
     out = out.drop(columns="height_tiers")
 
-    # Validation: zoning layer vs zoning recorded on the tax roll (independent)
-    if "zoning_roll" in out:
-        both = out[out["zoning_roll"].notna() & out["zone_code"].notna()]
-        same = both["zoning_roll"].str.upper().str.replace(" ", "") == both["zone_code"]
-        print(f"zoning layer = tax roll zoning: {same.sum()} of {len(both)} "
-              f"({same.mean():.1%}); roll value is 'as of last sale', so some lag is expected")
+    # Validation: zoning layer vs the zoning code on the parcel layer and on
+    # the tax roll (independent records). Codes are written differently
+    # ("RH2" vs "RH-2"), so compare without hyphens and spaces.
+    norm = lambda s: s.astype(str).str.upper().str.replace(r"[-\s]", "", regex=True)
+    for col in ["zoning_code", "zoning_roll"]:
+        if col in out:
+            both = out[out[col].notna() & out["zone_code"].notna()]
+            same = norm(both[col]) == norm(both["zone_code"])
+            print(f"zoning layer = {col}: {same.sum()} of {len(both)} ({same.mean():.1%})")
     unknown = out.loc[out["zone_code"].notna() & out["far_max"].isna(), "zone_code"]
     print("zones without permitted FAR:", unknown.value_counts().to_dict())
     return out
