@@ -72,3 +72,12 @@
 ## 2026-12-06 · Indicator: actual vs permitted FAR (05_indicator)
 - **Formula:** `far_ratio = far / far_max`. Fixed classes: <25%, 25-75%, 75-100%, >100%, plus explicit reasons (no permitted FAR, no built area data, needs review, housing not FAR-capped).
 - **Dropped:** quantile classes (change between cities and hide that one city is denser), and any "where to grow" score (deferred to a separate study with official/scientific methods and environmental and social factors).
+
+## 2026-12-06 · Final database, tiles and web map (06, 07, web/)
+- **Database:** GeoPackage per region (`meta_datasets`, `analysis_parcels`, `publish_parcels`), schema in `docs/schema.md`. **Dropped:** PostGIS, since a static map needs no live server; it stays the upgrade path.
+- **Publishing:** one combined layer in EPSG:4326, without addresses or assessed values (the script fails if such a column reaches it) → FlatGeobuf → PMTiles (tippecanoe, z11-z16, no feature dropping; tile feature count must equal input lots).
+- **Map:** MapLibre GL JS 6.16.0 + pmtiles 4.4.1, pinned; OpenFreeMap Positron basemap (no API key); Okabe-Ito colors for land use (color-vision safe); GitHub Pages via Actions publishing `web/`. **Dropped:** a tile server or Mapbox (needs a key and hosting).
+
+## 2026-12-06 · br-vs-us.md
+- **Decision:** compare what each cadastre models (land vs taxable property), coverage, CRS and units, how buildable area is regulated, tax base, access and privacy.
+- **Dropped:** a single ranking of "which city is denser": the units, denominators and legal meaning of FAR differ too much for one number.
