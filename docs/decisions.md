@@ -81,3 +81,10 @@
 ## 2026-12-06 · br-vs-us.md
 - **Decision:** compare what each cadastre models (land vs taxable property), coverage, CRS and units, how buildable area is regulated, tax base, access and privacy.
 - **Dropped:** a single ranking of "which city is denser": the units, denominators and legal meaning of FAR differ too much for one number.
+
+## 2026-12-06 · SP fiscal join results and fixes
+- **IPTU 2026:** UTF-8, decimal point, no taxpayer name or CPF/CNPJ columns (older years had them). Street name column is not read (not needed).
+- **Join:** 27,364 units; 779 without polygon (468 belong to 16 condos missing from the lot layer). 295 of 297 condo polygons found. Regular lots: IPTU built area = GIS built area (±1%) in 6,463 of 6,496: the join is right.
+- **Land use fix:** the GIS label "Não residencial" contains "resid" and was landing in residential (2,031 lots). Now the polygon use is the IPTU use with the largest summed built area (same rule as SF), and "não resid" is tested before "resid". **Dropped:** the GIS label, which is generic and says "Condomínio" for every condo.
+- **Lot area limit:** IPTU lot area matches the polygon (±10%) in only 72% of SP lots (97% in SF), with median ratio 1.00: no scale error, but FAR depends on the polygon, so this is a documented limitation.
+- **"Above limit" ≠ irregular:** 464 SP lots exceed the permitted FAR. Buildings may predate current law and IPTU built area includes areas the CA excludes (garages, etc.). Stated on the map.

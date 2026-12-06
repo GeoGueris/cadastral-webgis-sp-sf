@@ -31,8 +31,9 @@ SF_DROP = ["homeowner_exemption_value", "exemption_code", "exemption_code_defini
 # Common land-use groups, so both cities can share one legend.
 # Keyword rules, checked in order; first match wins. Unmatched -> "other".
 USE_RULES = [
+    ("other", r"n[ãa]o resid"),  # SP GIS "Não residencial": must come before "resid"
     ("vacant", r"terreno|vacant"),
-    ("mixed", r"misto|mixed"),
+    ("mixed", r"misto|mixed|e outro uso"),
     ("residential", r"resid|apartament|apartment|dwelling|flat|condominium|"
                     r"cooperative|tic bldg|town ?house"),
     ("parking", r"garag|estaciona|parking"),
@@ -40,8 +41,8 @@ USE_RULES = [
     ("institutional", r"templo|escola|hospital|government|\bgov\b|institut|church|"
                       r"school|cultur|esport|club|lodge|police|fire station|library|"
                       r"theat|convalescent|nursing"),
-    ("commercial", r"com[eé]rcio|commercial|office|escrit|servi[cç]o|retail|hotel|"
-                   r"motel|bank|gas station"),
+    ("commercial", r"com[eé]rci|commercial|office|escrit|servi[cç]o|retail|hotel|"
+                   r"motel|bank|gas station|loja|oficina|posto"),
 ]
 
 
@@ -219,8 +220,12 @@ def join_sp(cfg, args):
         "lot_area_iptu_m2": g["lot"].max(),
         "land_value_m2_brl": g["land_m2_value"].max(),
     })
-    for src, dst in [("TIPO DE USO DO IMOVEL", "land_use_iptu"),
-                     ("TIPO DE PADRAO DA CONSTRUCAO", "building_standard"),
+    # Polygon use = IPTU use with the largest summed built area (same rule as SF)
+    use = (iptu.groupby(["parcel_id", "TIPO DE USO DO IMOVEL"])["built"].sum()
+           .reset_index().sort_values("built", ascending=False)
+           .drop_duplicates("parcel_id").set_index("parcel_id"))
+    agg["land_use_detail"] = use["TIPO DE USO DO IMOVEL"]
+    for src, dst in [("TIPO DE PADRAO DA CONSTRUCAO", "building_standard"),
                      ("QUANTIDADE DE PAVIMENTOS", "n_stories")]:
         if src in biggest:
             agg[dst] = biggest.set_index("parcel_id")[src]
@@ -243,7 +248,7 @@ def join_sp(cfg, args):
     # IPTU wins where it exists (it sums condo units); GIS keeps the rest.
     out["built_area_m2"] = out["built_area_iptu_m2"].fillna(out["built_area_m2"]).round(1)
     out["lot_area_m2"] = out["lot_area_m2"].fillna(out["lot_area_iptu_m2"]).round(1)
-    out["land_use"] = out["land_use"].fillna(out.get("land_use_iptu"))
+    out["land_use"] = out["land_use"].fillna(out["land_use_detail"])
     out["fiscal_year"] = year
 
     # Lots still without lot area: explain why (pending item from 02_clean)
