@@ -44,10 +44,19 @@ def download(region, item, cfg):
 
 
 def field_or_text(gdf, spec):
-    """'nm_local' -> that column; "'Fixed text'" -> the text."""
+    """'nm_local' -> that column; "'Fixed text'" -> the text;
+    '{a} -> {b}' -> filled from columns a and b."""
     if spec.startswith("'"):
         return pd.Series(spec.strip("'"), index=gdf.index)
+    if "{" in spec:
+        return gdf.apply(lambda r: spec.format(**r.to_dict()), axis=1)
     return gdf[spec].astype(str)
+
+
+def first_url(series):
+    """Some DataSF link fields arrive as {'url': '...'}: keep the URL only."""
+    found = series.astype(str).str.extract(r"(https?://[^'\"}\s]+)")[0]
+    return found.fillna("")
 
 
 def build(region):
@@ -77,13 +86,17 @@ def build(region):
         if gdf.empty:
             print(f"{region} {item['kind']}: nothing inside the district")
             continue
-        url = (gdf[item["law_url_field"]].astype(str)
+        url = (first_url(gdf[item["law_url_field"]])
                if item.get("law_url_field") in gdf else
                pd.Series(item.get("law_url", ""), index=gdf.index))
+        law = pd.Series(item["law"], index=gdf.index)
+        if item.get("law_detail_field") in gdf:  # e.g. the resolution number
+            detail = gdf[item["law_detail_field"]].fillna("").astype(str)
+            law = law.where(detail.eq(""), law + ": " + detail)
         out = gpd.GeoDataFrame({
             "region": region, "kind": item["kind"], "label": item["label"],
             "name": field_or_text(gdf, item["name"]).str.slice(0, 120),
-            "law": item["law"], "law_url": url.where(url.str.startswith("http"), ""),
+            "law": law, "law_url": url,
             "source_layer": item.get("layer", item.get("dataset")),
         }, geometry=gdf.geometry, crs=gdf.crs)
 
@@ -94,9 +107,13 @@ def build(region):
             share = lots.intersection(union).area / lot_area
             n = int((share >= 0.5).sum())
             how = ">=50% inside"
+        elif out.geom_type.str.contains("Line").all():
+            # a street plan affects lots it actually crosses, not ones it grazes
+            n = int((lots.intersection(union).length > 1).sum())
+            how = "crossed by more than 1 m"
         else:
-            n = int(lots.intersects(union.buffer(1)).sum())
-            how = "touched"
+            n = int(lots.intersects(union).sum())
+            how = "containing a point"
         print(f"{region} {item['kind']}: {len(out)} features, {n} lots {how}")
         parts.append(out)
     return pd.concat(parts, ignore_index=True)

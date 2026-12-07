@@ -1,5 +1,5 @@
 # Legal and planning overlays shown on top of the lots (06b_overlays.py).
-# One entry per overlay kind. 'law' is what the popup and legend cite;
+# One entry per overlay kind. 'desc' is repeated in web/index.html (legend). 'law' is what the popup and legend cite;
 # check it against the official text before quoting it in a product.
 #   source: wfs (GeoSampa) | soda (DataSF)
 #   query:  pandas query applied after download (optional)
@@ -40,6 +40,7 @@ sp:
     layer: "geoportal:patrimonio_cultural_bem_tombado"
     name: nm_area_tombada
     law: "CONPRESP resolution (municipal heritage council)"
+    law_detail_field: tx_resolucao_conpresp
     law_url_field: tx_link_resolucao
   - kind: heritage_buffer
     label: "Heritage surroundings (envoltória)"
@@ -48,6 +49,7 @@ sp:
     layer: "geoportal:patrimonio_cultural_area_envoltoria_CONPRESP"
     name: nm_area
     law: "CONPRESP resolution (municipal heritage council)"
+    law_detail_field: tx_resolucao_conpresp
     law_url_field: tx_link_resolucao
   - kind: flood
     label: "Flood-prone area (100-year)"
@@ -84,6 +86,8 @@ sf:
     desc: "District with its own extra rules on top of zoning (e.g. Calle 24, alcohol limits)"
     source: soda
     dataset: "5yf5-ms5f"
+    # buffer-type districts repeat on every lot and say little: left out
+    query: "~name.str.contains('Within 1/4 Mile|Fringe Financial', case=False, na=False)"
     name: name
     law: "SF Planning Code, Special Use Districts"
     law_url_field: url
@@ -123,8 +127,8 @@ sf:
     desc: "Lot whose zoning or height changed under the Family Zoning Plan"
     source: soda
     dataset: "pv75-mtbm"
-    name: mapblklot
-    law: "SF Family Zoning Plan"
+    name: "height {height_district_superseded} -> {height_district_approved}"
+    law: "SF Family Zoning Plan (in force since 2026-01-12)"
   - kind: flood
     label: "Flood-prone area (100-year storm)"
     desc: "Area expected to flood in a 100-year storm. A hazard map, not a law"

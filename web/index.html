@@ -12,7 +12,9 @@
 <style>
   html, body, #map { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; }
   .panel { position: absolute; top: 10px; left: 10px; background: #fff; padding: 10px 12px;
-           border-radius: 6px; box-shadow: 0 1px 4px #0003; max-width: 290px; }
+           border-radius: 6px; box-shadow: 0 1px 4px #0003; max-width: 290px;
+           max-height: calc(100vh - 40px); overflow-y: auto; }
+  .desc { font-size: 11px; color: #555; margin: 0 0 4px 20px; }
   .panel h1 { font-size: 15px; margin: 0 0 6px; }
   .panel button { margin: 2px 4px 4px 0; padding: 4px 8px; cursor: pointer; }
   .panel button.on { background: #222; color: #fff; }
@@ -35,11 +37,11 @@
     <button id="show-ratio" class="on">FAR used vs permitted</button>
     <button id="show-use">Land use</button>
   </div>
-  <details open>
+  <details id="overlay-panel" open>
   <summary>Plans, rules and hazards</summary>
   <div id="overlay-toggles"></div>
   </details>
-  <details open>
+  <details id="legend-panel" open>
   <summary>Legend and notes</summary>
   <div class="legend" id="legend"></div>
   <div class="note">
@@ -56,7 +58,9 @@
 </div>
 <script>
 // Small screens: start with the legend closed so it does not cover the lots
-if (window.innerWidth < 600) document.querySelector(".panel details").open = false;
+if (window.innerWidth < 600) {
+  for (const d of document.querySelectorAll(".panel details")) d.open = false;
+}
 
 // Register the pmtiles:// protocol so MapLibre reads the single-file archive
 const protocol = new pmtiles.Protocol();
@@ -114,28 +118,44 @@ map.on("load", () => {
   setTheme("ratio");
 });
 
+// MapLibre may report "MultiPolygon" etc. for multi-part features
+const isType = (...t) => ["in", ["geometry-type"],
+  ["literal", t.flatMap((x) => [x, "Multi" + x])]];
+
 // Overlays: official areas where a specific law, plan or hazard applies.
 // Same kinds as config/overlays.yml. Dashed = planned, solid = in force,
 // filled = hazard.
 const OVERLAY_GROUPS = [
-  { id: "plans", title: "Planned (not built yet)", kinds: {
-      planned_green: ["#1a9641", "Planned park or green area (OUC)"],
-      planned_road: ["#7b3294", "Planned street change (OUC)"],
-      transit_planned: ["#e66101", "Planned metro line"],
-      rezoned: ["#5e3c99", "Rezoned by the Family Zoning Plan (SF)"] }, dash: true },
+  { id: "plans", title: "Planned (not built yet)", dash: true, kinds: {
+      planned_green: ["#1a9641", "Planned park or green area (OUC)",
+        "New green area the OUC Bairros do Tamanduateí plans; usually built today"],
+      planned_road: ["#7b3294", "Planned street change (OUC)",
+        "Street widening or new street; lots along it may lose a strip"],
+      transit_planned: ["#e66101", "Planned metro line", "Projected line, not yet built"] } },
   { id: "rules", title: "Special rules in force", kinds: {
-      zeis: ["#d01c8b", "ZEIS-3: social housing zone"],
-      special_use: ["#0571b0", "Special Use District (SF)"],
-      cultural_district: ["#ca0020", "Cultural District (SF)"],
-      housing_district: ["#f4a582", "Housing Sustainability District (SF)"],
-      peuc: ["#000000", "Notified for compulsory use (PEUC)"] } },
+      zeis: ["#d01c8b", "ZEIS-3: social housing zone",
+        "New housing must include a share of social housing"],
+      peuc: ["#000000", "Notified for compulsory use (PEUC)",
+        "Vacant or underused property: owner must build or use it, or pay rising IPTU"],
+      special_use: ["#0571b0", "Special Use District (SF)",
+        "Extra rules on top of zoning (e.g. Calle 24, alcohol limits)"],
+      cultural_district: ["#ca0020", "Cultural District (SF)",
+        "City-recognized cultural district with a stabilization strategy"],
+      housing_district: ["#f4a582", "Housing Sustainability District (SF)",
+        "Faster approval for housing that meets affordability rules"],
+      rezoned: ["#5e3c99", "Rezoned by the Family Zoning Plan (SF)",
+        "Height or use changed; in force since January 2026"] } },
   { id: "heritage", title: "Heritage protection", kinds: {
-      heritage: ["#8c510a", "Listed heritage / historic district"],
-      heritage_landmark: ["#8c510a", "City landmark (SF)"],
-      heritage_buffer: ["#bf812d", "Heritage surroundings (envoltória)"] } },
-  { id: "risk", title: "Hazards", kinds: {
-      flood: ["#2166ac", "Flood-prone area (100-year storm)"],
-      contaminated: ["#b2182b", "Contaminated or remediated site"] }, fill: true },
+      heritage: ["#8c510a", "Listed heritage / historic district",
+        "Protected building or area; changes need heritage council approval"],
+      heritage_landmark: ["#8c510a", "City landmark (SF)", "Individually designated landmark"],
+      heritage_buffer: ["#bf812d", "Heritage surroundings (envoltória)",
+        "Height and form controlled around a listed property"] } },
+  { id: "risk", title: "Hazards", fill: true, kinds: {
+      flood: ["#2166ac", "Flood-prone area (100-year storm)",
+        "Expected to flood in a 100-year storm; a hazard map, not a law"],
+      contaminated: ["#b2182b", "Contaminated or remediated site",
+        "On the contaminated-land register; use may be restricted"] } },
 ];
 const OVERLAY_LAYERS = [];
 
@@ -149,23 +169,34 @@ function addOverlays() {
                    layout: { visibility: "none" } };
     const ids = [`ov-${g.id}-fill`, `ov-${g.id}-line`, `ov-${g.id}-point`];
     map.addLayer({ ...base, id: ids[0], type: "fill",
-      filter: ["all", inGroup, ["==", ["geometry-type"], "Polygon"]],
+      filter: ["all", inGroup, isType("Polygon")],
       paint: { "fill-color": color, "fill-opacity": g.fill ? 0.3 : 0.08 } });
-    map.addLayer({ ...base, id: ids[1], type: "line", filter: ["all", inGroup,
-      ["in", ["geometry-type"], ["literal", ["Polygon", "LineString"]]]],
+    map.addLayer({ ...base, id: ids[1], type: "line", filter: ["all", inGroup, isType("Polygon", "LineString")],
       paint: { "line-color": color, "line-width": 2.5,
                ...(g.dash ? { "line-dasharray": [2, 1] } : {}) } });
     map.addLayer({ ...base, id: ids[2], type: "circle",
-      filter: ["all", inGroup, ["==", ["geometry-type"], "Point"]],
+      filter: ["all", inGroup, isType("Point")],
       paint: { "circle-color": color, "circle-radius": 5,
                "circle-stroke-color": "#fff", "circle-stroke-width": 1 } });
     OVERLAY_LAYERS.push(...ids);
-    const items = Object.values(g.kinds).map(([c, label]) =>
+    const items = Object.values(g.kinds).map(([c, label, desc]) =>
       `<div><span style="border:2.5px ${g.dash ? "dashed" : "solid"} ${c};` +
-      `background:${g.fill ? c + "55" : "none"}"></span>${label}</div>`).join("");
+      `background:${g.fill ? c + "55" : "none"}"></span>${label}</div>` +
+      `<div class="desc">${desc}</div>`).join("");
     toggles.insertAdjacentHTML("beforeend", `<label><input type="checkbox"
       data-group="${g.id}"> <b>${g.title}</b></label><div class="legend">${items}</div>`);
   }
+  // Invisible copies, always on: the click popup lists every overlay at the
+  // point even when its group is switched off (hidden layers cannot be queried).
+  const hit = { source: "parcels", "source-layer": "overlays" };
+  map.addLayer({ ...hit, id: "ov-hit-fill", type: "fill",
+    filter: isType("Polygon"), paint: { "fill-opacity": 0 } });
+  map.addLayer({ ...hit, id: "ov-hit-line", type: "line",
+    filter: isType("LineString"),
+    paint: { "line-opacity": 0, "line-width": 8 } });
+  map.addLayer({ ...hit, id: "ov-hit-point", type: "circle",
+    filter: isType("Point"),
+    paint: { "circle-opacity": 0, "circle-radius": 8 } });
   toggles.addEventListener("change", (e) => {
     const id = e.target.dataset.group;
     for (const suffix of ["fill", "line", "point"]) {
@@ -199,7 +230,8 @@ document.getElementById("show-use").onclick = () => setTheme("use");
 // Popup: only published columns exist in the tiles (no addresses, no values)
 const fmt = (v, d = 2) => (v === undefined || v === null ? "n/a" : Number(v).toFixed(d));
 map.on("click", (e) => {
-  const hits = map.queryRenderedFeatures(e.point, { layers: ["lots", ...OVERLAY_LAYERS] });
+  const hits = map.queryRenderedFeatures(e.point,
+    { layers: ["lots", "ov-hit-fill", "ov-hit-line", "ov-hit-point"] });
   const lot = hits.find((f) => f.layer.id === "lots");
   const seen = new Set();
   const rules = hits.filter((f) => f.layer.id !== "lots").map((f) => f.properties)
@@ -219,7 +251,7 @@ map.on("click", (e) => {
       FAR: ${fmt(p.far)} of ${fmt(p.far_max)} permitted (${p.far_class})<br>
       <small>Limit: ${p.far_max_source ?? "n/a"}${exempt ? "; does not cap housing" : ""}</small>`;
   }
-  if (rules) html += `<br><b>Here (layers switched on):</b><ul style="margin:2px 0;padding-left:16px">${rules}</ul>`;
+  if (rules) html += `<br><b>Plans, rules and hazards here:</b><ul style="margin:2px 0;padding-left:16px">${rules}</ul>`;
   new maplibregl.Popup({ maxWidth: "320px" }).setLngLat(e.lngLat).setHTML(html).addTo(map);
 });
 // Right-click anywhere: coordinates in the "lat, lng" order Google Maps expects
