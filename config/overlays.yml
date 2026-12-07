@@ -1,0 +1,134 @@
+# Legal and planning overlays shown on top of the lots (06b_overlays.py).
+# One entry per overlay kind. 'law' is what the popup and legend cite;
+# check it against the official text before quoting it in a product.
+#   source: wfs (GeoSampa) | soda (DataSF)
+#   query:  pandas query applied after download (optional)
+#   name:   field with the feature name, or a fixed text in quotes
+#   law_url_field / law_url: link shown in the popup (field wins)
+sp:
+  - kind: planned_green
+    label: "Planned park or green area (OUC)"
+    desc: "New green area the OUC Bairros do Tamanduateí plans; usually built today"
+    source: wfs
+    layer: "geoportal:oucbt_sistema_area_verde_equipamento"
+    query: "nm_acao.str.contains('Nova', case=False, na=False)"
+    name: nm_local
+    law: "Lei 18.079/2024 (OUC Bairros do Tamanduateí)"
+    law_url_field: tx_link_lei_aprovacao
+  - kind: planned_road
+    label: "Planned street change (OUC)"
+    desc: "Street widening or new street planned by the OUC; lots along it may lose a strip"
+    source: wfs
+    layer: "geoportal:oucbt_melhoramento_viario"
+    query: "~tx_classificacao.str.contains('revogar', case=False, na=False)"
+    name: tx_tipo_melhoramento
+    law: "Lei 18.079/2024 (OUC Bairros do Tamanduateí)"
+    law_url_field: tx_link_lei_aprovacao
+  - kind: zeis
+    label: "ZEIS-3 (social housing zone)"
+    desc: "Zone where new housing must include a share of social housing"
+    source: wfs
+    layer: "geoportal:perimetro_zona_lei_18081_24"
+    query: "cd_zoneamento_perimetro.str.startswith('ZEIS', na=False)"
+    name: cd_zoneamento_perimetro
+    law: "Lei 16.050/2014 (PDE) and Lei 16.402/2016 as revised by Lei 18.081/2024"
+    law_url: "https://legislacao.prefeitura.sp.gov.br/leis/lei-16402-de-22-de-marco-de-2016"
+  - kind: heritage
+    label: "Listed heritage (tombado)"
+    desc: "Building or area protected by a heritage listing; changes need council approval"
+    source: wfs
+    layer: "geoportal:patrimonio_cultural_bem_tombado"
+    name: nm_area_tombada
+    law: "CONPRESP resolution (municipal heritage council)"
+    law_url_field: tx_link_resolucao
+  - kind: heritage_buffer
+    label: "Heritage surroundings (envoltória)"
+    desc: "Area around a listed property where height and form are controlled"
+    source: wfs
+    layer: "geoportal:patrimonio_cultural_area_envoltoria_CONPRESP"
+    name: nm_area
+    law: "CONPRESP resolution (municipal heritage council)"
+    law_url_field: tx_link_resolucao
+  - kind: flood
+    label: "Flood-prone area (100-year)"
+    desc: "Area expected to flood in a 100-year storm. A hazard map, not a law"
+    source: wfs
+    layer: "geoportal:area_inundavel"
+    name: "'Área inundável (100 anos)'"
+    law: "Hazard map (GeoSampa), no legal effect by itself"
+  - kind: contaminated
+    label: "Contaminated or remediated site"
+    desc: "Site on the city's contaminated-land register; use may be restricted"
+    source: wfs
+    layer: "geoportal:area_contaminada_reabilitada_svma"
+    name: dc_classificacao_area_contaminada
+    law: "Cadastro de áreas contaminadas (SVMA); Lei estadual 13.577/2009"
+  - kind: peuc
+    label: "Notified for compulsory use (PEUC)"
+    desc: "Property notified as vacant or underused; owner must build or use it or pay rising IPTU"
+    source: wfs
+    layer: "geoportal:imovel_notificado"
+    name: dc_tipologia
+    law: "Estatuto da Cidade (Lei 10.257/2001, arts. 5-8); PDE (Lei 16.050/2014)"
+    law_url: "https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10257.htm"
+  - kind: transit_planned
+    label: "Planned metro line"
+    desc: "Projected metro line or station"
+    source: wfs
+    layer: "geoportal:linha_metro_projetada"
+    name: nm_linha_metro_trem
+    law: "Planned network (Metrô / PDE), not yet built"
+sf:
+  - kind: special_use
+    label: "Special Use District"
+    desc: "District with its own extra rules on top of zoning (e.g. Calle 24, alcohol limits)"
+    source: soda
+    dataset: "5yf5-ms5f"
+    name: name
+    law: "SF Planning Code, Special Use Districts"
+    law_url_field: url
+  - kind: cultural_district
+    label: "Cultural District"
+    desc: "City-recognized cultural district with a community stabilization strategy"
+    source: soda
+    dataset: "5xmc-5bjj"
+    name: district_name
+    law: "SF Administrative Code, Cultural Districts program"
+  - kind: heritage
+    label: "Historic district"
+    desc: "Historic district listed locally (Article 10/11) or on state/national registers"
+    source: soda
+    dataset: "63x5-g3m4"
+    name: name_1
+    law: "SF Planning Code Article 10 / 11, or CA / National Register"
+    law_url_field: link
+  - kind: heritage_landmark
+    label: "City landmark (Article 10)"
+    desc: "Individually designated landmark"
+    source: soda
+    dataset: "97yj-54sx"
+    name: name
+    law: "SF Planning Code Article 10"
+    law_url_field: designationdocument
+  - kind: housing_district
+    label: "Housing Sustainability District"
+    desc: "Streamlined approval for housing projects that meet affordability rules"
+    source: soda
+    dataset: "7way-43xh"
+    name: name
+    law: "SF Planning Code, Housing Sustainability Districts (CA AB 73)"
+    law_url_field: link
+  - kind: rezoned
+    label: "Rezoned by the Family Zoning Plan"
+    desc: "Lot whose zoning or height changed under the Family Zoning Plan"
+    source: soda
+    dataset: "pv75-mtbm"
+    name: mapblklot
+    law: "SF Family Zoning Plan"
+  - kind: flood
+    label: "Flood-prone area (100-year storm)"
+    desc: "Area expected to flood in a 100-year storm. A hazard map, not a law"
+    source: soda
+    dataset: "jzu3-4yxp"
+    name: "'100-year storm flood risk zone'"
+    law: "SFPUC 100-Year Storm Flood Risk Map, no zoning effect by itself"

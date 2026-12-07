@@ -36,14 +36,18 @@
     <button id="show-use">Land use</button>
   </div>
   <details open>
+  <summary>Plans, rules and hazards</summary>
+  <div id="overlay-toggles"></div>
+  </details>
+  <details open>
   <summary>Legend and notes</summary>
   <div class="legend" id="legend"></div>
   <div class="note">
     Descriptive indicator from public data. Not a legal or valuation opinion.
     "Above limit" does not mean irregular: buildings may predate current rules,
     and tax-roll floor area can include areas the zoning count excludes (e.g. garages).
-    The dashed green outline marks lots the OUC plan designates as future parks;
-    most are built today (warehouses, houses).
+    Overlays show official plans, protections and hazards; a plan is not a
+    built work, and a hazard map has no legal effect by itself.
     In SF the FAR cap does not apply to housing in most districts (Planning Code
     Sec. 124(b)). Sources: GeoSampa (CC BY-SA), DataSF (PDDL). Student portfolio project.
     <a href="https://github.com/GeoGueris/cadastral-webgis-sp-sf">Code and method</a>.
@@ -106,23 +110,77 @@ map.on("load", () => {
     id: "lots-line", type: "line", source: "parcels", "source-layer": "parcels",
     paint: { "line-color": "#555", "line-width": 0.3 },
   });
-  // Plan, not reality: lots the OUC designates as future parks get a dashed
-  // green outline on top of their normal color.
-  map.addLayer({
-    id: "planned-park", type: "line", source: "parcels", "source-layer": "parcels",
-    filter: ["any", ["==", ["get", "planned_park"], true], ["==", ["get", "planned_park"], 1]],
-    paint: { "line-color": "#1a9641", "line-width": 2.5, "line-dasharray": [2, 1] },
-  });
+  addOverlays();
   setTheme("ratio");
 });
+
+// Overlays: official areas where a specific law, plan or hazard applies.
+// Same kinds as config/overlays.yml. Dashed = planned, solid = in force,
+// filled = hazard.
+const OVERLAY_GROUPS = [
+  { id: "plans", title: "Planned (not built yet)", kinds: {
+      planned_green: ["#1a9641", "Planned park or green area (OUC)"],
+      planned_road: ["#7b3294", "Planned street change (OUC)"],
+      transit_planned: ["#e66101", "Planned metro line"],
+      rezoned: ["#5e3c99", "Rezoned by the Family Zoning Plan (SF)"] }, dash: true },
+  { id: "rules", title: "Special rules in force", kinds: {
+      zeis: ["#d01c8b", "ZEIS-3: social housing zone"],
+      special_use: ["#0571b0", "Special Use District (SF)"],
+      cultural_district: ["#ca0020", "Cultural District (SF)"],
+      housing_district: ["#f4a582", "Housing Sustainability District (SF)"],
+      peuc: ["#000000", "Notified for compulsory use (PEUC)"] } },
+  { id: "heritage", title: "Heritage protection", kinds: {
+      heritage: ["#8c510a", "Listed heritage / historic district"],
+      heritage_landmark: ["#8c510a", "City landmark (SF)"],
+      heritage_buffer: ["#bf812d", "Heritage surroundings (envoltória)"] } },
+  { id: "risk", title: "Hazards", kinds: {
+      flood: ["#2166ac", "Flood-prone area (100-year storm)"],
+      contaminated: ["#b2182b", "Contaminated or remediated site"] }, fill: true },
+];
+const OVERLAY_LAYERS = [];
+
+function addOverlays() {
+  const toggles = document.getElementById("overlay-toggles");
+  for (const g of OVERLAY_GROUPS) {
+    const color = ["match", ["get", "kind"], ...Object.entries(g.kinds)
+      .flatMap(([k, [c]]) => [k, c]), "#666"];
+    const inGroup = ["in", ["get", "kind"], ["literal", Object.keys(g.kinds)]];
+    const base = { source: "parcels", "source-layer": "overlays",
+                   layout: { visibility: "none" } };
+    const ids = [`ov-${g.id}-fill`, `ov-${g.id}-line`, `ov-${g.id}-point`];
+    map.addLayer({ ...base, id: ids[0], type: "fill",
+      filter: ["all", inGroup, ["==", ["geometry-type"], "Polygon"]],
+      paint: { "fill-color": color, "fill-opacity": g.fill ? 0.3 : 0.08 } });
+    map.addLayer({ ...base, id: ids[1], type: "line", filter: ["all", inGroup,
+      ["in", ["geometry-type"], ["literal", ["Polygon", "LineString"]]]],
+      paint: { "line-color": color, "line-width": 2.5,
+               ...(g.dash ? { "line-dasharray": [2, 1] } : {}) } });
+    map.addLayer({ ...base, id: ids[2], type: "circle",
+      filter: ["all", inGroup, ["==", ["geometry-type"], "Point"]],
+      paint: { "circle-color": color, "circle-radius": 5,
+               "circle-stroke-color": "#fff", "circle-stroke-width": 1 } });
+    OVERLAY_LAYERS.push(...ids);
+    const items = Object.values(g.kinds).map(([c, label]) =>
+      `<div><span style="border:2.5px ${g.dash ? "dashed" : "solid"} ${c};` +
+      `background:${g.fill ? c + "55" : "none"}"></span>${label}</div>`).join("");
+    toggles.insertAdjacentHTML("beforeend", `<label><input type="checkbox"
+      data-group="${g.id}"> <b>${g.title}</b></label><div class="legend">${items}</div>`);
+  }
+  toggles.addEventListener("change", (e) => {
+    const id = e.target.dataset.group;
+    for (const suffix of ["fill", "line", "point"]) {
+      map.setLayoutProperty(`ov-${id}-${suffix}`, "visibility",
+                            e.target.checked ? "visible" : "none");
+    }
+  });
+}
 
 function setTheme(theme) {
   const pairs = theme === "ratio" ? RATIO : USE;
   map.setPaintProperty("lots", "fill-color",
     matchExpr(theme === "ratio" ? "far_class" : "use_group", pairs));
   document.getElementById("legend").innerHTML = pairs
-    .map(([k, c]) => `<div><span style="background:${c}"></span>${k}</div>`).join("") +
-    `<div><span style="border:2.5px dashed #1a9641;background:none"></span>planned park (OUC), not built</div>`;
+    .map(([k, c]) => `<div><span style="background:${c}"></span>${k}</div>`).join("");
   document.getElementById("show-ratio").classList.toggle("on", theme === "ratio");
   document.getElementById("show-use").classList.toggle("on", theme === "use");
 }
@@ -140,18 +198,29 @@ document.getElementById("show-use").onclick = () => setTheme("use");
 
 // Popup: only published columns exist in the tiles (no addresses, no values)
 const fmt = (v, d = 2) => (v === undefined || v === null ? "n/a" : Number(v).toFixed(d));
-map.on("click", "lots", (e) => {
-  const p = e.features[0].properties;
-  const exempt = p.residential_exempt === true || p.residential_exempt === "true" ||
-                 p.residential_exempt === 1;
-  new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`
-    <b>${p.parcel_id}</b> (${p.region.toUpperCase()})<br>
-    Use: ${p.use_group ?? "n/a"} · Zone: ${p.zone_code ?? "n/a"}<br>
-    Lot: ${fmt(p.area_geom_m2, 0)} m² · Built: ${fmt(p.built_area_m2, 0)} m²<br>
-    FAR: ${fmt(p.far)} of ${fmt(p.far_max)} permitted (${p.far_class})<br>
-    <small>Limit: ${p.far_max_source ?? "n/a"}${exempt ? "; does not cap housing" : ""}</small>
-    ${p.planned_park === true || p.planned_park === 1 ? "<br><small>Planned park in the OUC plan (Lei 18.079/2024), not built</small>" : ""}
-  `).addTo(map);
+map.on("click", (e) => {
+  const hits = map.queryRenderedFeatures(e.point, { layers: ["lots", ...OVERLAY_LAYERS] });
+  const lot = hits.find((f) => f.layer.id === "lots");
+  const seen = new Set();
+  const rules = hits.filter((f) => f.layer.id !== "lots").map((f) => f.properties)
+    .filter((o) => !seen.has(o.kind + o.name) && seen.add(o.kind + o.name))
+    .map((o) => `<li><b>${o.label}</b>: ${o.name}<br><small>${o.law}` +
+      (o.law_url ? ` · <a href="${o.law_url}" target="_blank" rel="noopener">source</a>` : "") +
+      `</small></li>`).join("");
+  if (!lot && !rules) return;
+  let html = "";
+  if (lot) {
+    const p = lot.properties;
+    const exempt = p.residential_exempt === true || p.residential_exempt === "true" ||
+                   p.residential_exempt === 1;
+    html += `<b>${p.parcel_id}</b> (${p.region.toUpperCase()})<br>
+      Use: ${p.use_group ?? "n/a"} · Zone: ${p.zone_code ?? "n/a"}<br>
+      Lot: ${fmt(p.area_geom_m2, 0)} m² · Built: ${fmt(p.built_area_m2, 0)} m²<br>
+      FAR: ${fmt(p.far)} of ${fmt(p.far_max)} permitted (${p.far_class})<br>
+      <small>Limit: ${p.far_max_source ?? "n/a"}${exempt ? "; does not cap housing" : ""}</small>`;
+  }
+  if (rules) html += `<br><b>Here (layers switched on):</b><ul style="margin:2px 0;padding-left:16px">${rules}</ul>`;
+  new maplibregl.Popup({ maxWidth: "320px" }).setLngLat(e.lngLat).setHTML(html).addTo(map);
 });
 // Right-click anywhere: coordinates in the "lat, lng" order Google Maps expects
 // (MapLibre gives lng, lat). 6 decimals ~ 0.1 m, more than the data supports.
