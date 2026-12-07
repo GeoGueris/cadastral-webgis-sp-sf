@@ -54,8 +54,9 @@ def field_or_text(gdf, spec):
 
 
 def first_url(series):
-    """Some DataSF link fields arrive as {'url': '...'}: keep the URL only."""
-    found = series.astype(str).str.extract(r"(https?://[^'\"}\s]+)")[0]
+    """Some DataSF link fields arrive as {'url': '...'}: keep the URL only.
+    The closing quote ends it; braces can be part of the URL ({GUID})."""
+    found = series.astype(str).str.extract(r"(https?://[^'\"\s]+)")[0]
     return found.fillna("")
 
 
